@@ -129,7 +129,7 @@ func (c *Cargo) ArgsBuild(opts BuildOptions) []string {
 	}
 	if opts.WorkspaceRoot != "" {
 		args = append(args, "--manifest-path",
-			filepath.Join(opts.WorkspaceRoot, "Cargo.toml"))
+			filepath.ToSlash(filepath.Join(opts.WorkspaceRoot, "Cargo.toml")))
 	}
 	return args
 }

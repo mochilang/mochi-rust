@@ -8,10 +8,12 @@ import (
 )
 
 func TestNewDriverDefaultCacheDir(t *testing.T) {
-	t.Setenv("XDG_CACHE_HOME", "/tmp/xdg-test-cache")
+	xdg := filepath.Join("/tmp", "xdg-test-cache")
+	t.Setenv("XDG_CACHE_HOME", xdg)
 	d := NewDriver(Options{})
-	if got := d.CacheDir(); got != "/tmp/xdg-test-cache/mochi/rust-deps" {
-		t.Errorf("CacheDir() = %q; want /tmp/xdg-test-cache/mochi/rust-deps", got)
+	want := filepath.Join(xdg, "mochi", "rust-deps")
+	if got := d.CacheDir(); got != want {
+		t.Errorf("CacheDir() = %q; want %q", got, want)
 	}
 }
 
@@ -195,14 +197,20 @@ func TestDriverOptionsAccessors(t *testing.T) {
 
 func TestDefaultCacheDirFallbacks(t *testing.T) {
 	// With XDG_CACHE_HOME set, prefer XDG.
-	t.Setenv("XDG_CACHE_HOME", "/xdg-home")
-	if got := defaultCacheDir(); got != "/xdg-home/mochi/rust-deps" {
-		t.Errorf("defaultCacheDir() with XDG = %q; want /xdg-home/mochi/rust-deps", got)
+	xdg := filepath.Join("/xdg-home")
+	t.Setenv("XDG_CACHE_HOME", xdg)
+	wantXDG := filepath.Join(xdg, "mochi", "rust-deps")
+	if got := defaultCacheDir(); got != wantXDG {
+		t.Errorf("defaultCacheDir() with XDG = %q; want %q", got, wantXDG)
 	}
-	// Without XDG, fall back to HOME/.cache/.
+	// Without XDG, fall back to UserHomeDir()/.cache/. The HOME env
+	// var only steers UserHomeDir on POSIX; on Windows the function
+	// pulls from USERPROFILE / HOMEDRIVE+HOMEPATH and ignores HOME.
+	// We exercise the join shape rather than pin a specific home.
 	t.Setenv("XDG_CACHE_HOME", "")
-	t.Setenv("HOME", "/home/test")
-	if got := defaultCacheDir(); got != "/home/test/.cache/mochi/rust-deps" {
-		t.Errorf("defaultCacheDir() with HOME = %q; want /home/test/.cache/mochi/rust-deps", got)
+	got := defaultCacheDir()
+	if !strings.HasSuffix(got, filepath.Join(".cache", "mochi", "rust-deps")) &&
+		!strings.HasSuffix(got, filepath.Join("mochi-cache", "rust-deps")) {
+		t.Errorf("defaultCacheDir() fallback = %q; expected .../.cache/mochi/rust-deps or .../mochi-cache/rust-deps", got)
 	}
 }
