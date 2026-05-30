@@ -1,0 +1,4 @@
+smoke-out/
+target/
+*.test
+*.out
